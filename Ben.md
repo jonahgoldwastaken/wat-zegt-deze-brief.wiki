@@ -7,7 +7,7 @@ Learning goals
 - Collaborating in a development team
 - Create applications that provide a pleasurable experience for the user
 - Test effectively with the users (testing, setting up the test,)
-- Having clear and effective communication with a client and providing value
+- Having clear and effective communication with a client 
 
 
 
