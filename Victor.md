@@ -121,8 +121,14 @@ This week I had a lot of smaller features/tasks to work on, and one bigger featu
     {/each}
   </section>
 </div>
-
 ```
+
+You can ignore a lot of stuff that happens in the code above, but for example the button that is enclose in an if statement only gets rendered when no client-side JavaScript is available. We do this because the app filters depending on the query in the input in real-time, but when you have no client-side JavaScript this is not possible, so you would have to post the form and refresh the page with the button that gets rendered. We do about the same when someone clicks on a language. Since we can store it in real-time if client-side JavaScript is available, but when it is not we just do a regular post request.
+
+I am very satisfied with how this week went, it was a huge improvement compared to the first week. We completed everything that we wanted to do for this week. We were very productive, the workflow was great and we had great communication. I also greatly improved on focussing on a single issue and finishing it before working on something else. We were giving a lot of feedback to each others code and way of working during the week, this is something that we are building and improving us. This makes us a great team and is making is improve very well.
+We did notice that we could really focus a bit more on our 'attention to detail'. Mainly talking about the design, we missed a lot of small design things that we did not do according to the design of Tessa. We also noticed that we did not take many breaks and got stuck on things quite often, once we got stuck we just kept going instead of asking one of the others for help of their opinion. But it can really help to take a break from time to time so you can look at your code with a fresh mind. This is something that we will definitely take with us the coming weeks.
+
+Looking at my own work I think I am adapting to working the 'Svelte way' very well, it is very different from what I am used to be doing but I am really liking it so far. Working with Svelte has really opened my eyes of what is possible productivity wise, and since Jonah already has a lot more experience with it I am learning a lot from him. He often knows what the best solution to a problem is, and can explain his opinions very well. 
 
 ## Week 3
 
