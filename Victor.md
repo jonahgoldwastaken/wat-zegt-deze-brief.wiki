@@ -50,4 +50,84 @@ As you can see we import the types for the input (since we work with TypeScript)
 The code above was not very difficult for me to understand since I've already worked with frontend frameworks for a bit. The syntax is a bit different compare to for example React, but I feel like I was adjusting my way of thinking/developing pretty well for working with something completely new for me.
 
 ## Week 2
-At the end of the first week we already created all the issues for everything that we wanted to have finished for the second week. 
+At the end of the first week we already created all the issues for everything that we wanted to have finished for the second week. We started the week discussing what features have the highest priority and deciding how we would divide the tasks. We did a lot of work together in calls, but would also work on our own quite often to be able to focus a little bit better. We noticed that mainly Jonah and myself would distract each other a lot since we just really like to talk, and working on our own worked really well when we just really wanted to get stuff done. 
+
+This week I had a lot of smaller features/tasks to work on, and one bigger feature that took a bit more time. I created the language picker component for the user. This way the person that needs help with a letter could possibly get an explanation in their own native language. Since we are working from a Progressive Enhancement mentality we wanted to create everything progressively enhanced. This is made creating these kinds of components a bit harder for me since I was not really thinking about Progressive Enhancement a lot before this. I also wrote an [article](https://victorboucher.dev/blog/progressive-enhancement) about this for the minor. 
+
+```svelte
+<div>
+  <form on:submit|preventDefault>
+    <label>
+      Zoek hier naar talen
+      <input
+        name="query"
+        placeholder="Bijvoorbeeld Nederlands"
+        bind:value={filterValue}
+        type="search"
+      />
+    </label>
+    {#if !js}
+      <Button>Zoeken</Button>
+    {/if}
+  </form>
+
+  {#if chosenLanguages.size}
+    <section>
+      <SpokenText text="Geselecteerd" />
+        {#each languages.filter(lang => chosenLanguages.has(lang.code)) as lang (lang.code)}
+          <form
+            method="POST"
+            on:submit|preventDefault={submitHandler}
+            action="/api/languages?query={$page.query.get('query')}"
+	  >
+            <input type="hidden" name="code" value={lang.code} />
+            <button>
+              {#if loading === lang.code}
+                <Loader --size="var(--space-xs)" />
+              {:else}
+                <input checked type="checkbox" />
+              {/if}
+              {lang.name}
+            </button>
+          </form>
+        {/each}
+    </section>
+  {/if}
+
+  <section>
+    {#if chosenLanguages.size}
+      <SpokenText text="Overige talen" />
+    {/if}
+    {#each languages
+      .filter(lang => !chosenLanguages.has(lang.code))
+      .filter(lang => !filterValue || lang.name
+      .toLowerCase()
+      .includes(filterValue.toLowerCase())) as lang (lang.code)}
+      <form
+        method="POST"
+        on:submit|preventDefault={submitHandler}
+        action="/api/languages?query={$page.query.get('query')}"
+      >
+        <input type="hidden" name="code" value={lang.code} />
+        <button disabled={chosenLanguages.size >= 3}>
+          {#if loading === lang.code}
+            <Loader --size="var(--space-xs)" />
+          {:else}
+            <input disabled={chosenLanguages.size >= 3} type="checkbox" />
+          {/if}
+	  {lang.name}
+        </button>
+      </form>
+    {/each}
+  </section>
+</div>
+
+```
+
+## Week 3
+
+## Week 4
+
+## Week 5
+
+## Reflection on myself
