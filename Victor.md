@@ -131,6 +131,52 @@ We did notice that we could really focus a bit more on our 'attention to detail'
 Looking at my own work I think I am adapting to working the 'Svelte way' very well, it is very different from what I am used to be doing but I am really liking it so far. Working with Svelte has really opened my eyes of what is possible productivity wise, and since Jonah already has a lot more experience with it I am learning a lot from him. He often knows what the best solution to a problem is, and can explain his opinions very well. 
 
 ## Week 3
+Just like the previous week we already went into a meeting and created all the issues for this week right after the call with out client on Friday. There was a lot of things that we had to improve/iterate on, a lot of small design changes but also big feature adjustments and additions. On Monday we started the week discussing what had the highest priority and who would pick up what kind of issues. I decided to work on the user and volunteer dashboards, but also on the letter submit flow. These were pretty big features but I managed to get mostly everything done. This was by far the most productive week so far for all of us. We had a very streamlined workflow and divided the tasks very well. Everyone had very clear responsibilities and we all managed to do a lot of work. We also greatly improved our productivity by taking breaks when needed, instead of just working through the whole day without any real breaks like the previous weeks. We had a lot more attention to detail this week, and you can really see that the whole product is taking form really well. It is great seeing our work in the current state since it really starts to feel like a completely functional product.
+
+The volunteer and user dashboards did not take a lot of time to make, we already had a lot of the components needed for these pages and we could just fetch the needed letters from the database with ease. The letter submit flow took a bit more time, this was also because this was the first feature where I had to do a bit more interaction with our API and database. But everything went well and I managed to finish everything that I wanted to complete this week.
+
+We did have a crazy amount of 'smaller' issues, but these smaller issues where not that small after all. A lot of things took so much longer than what we expected, this felt like a setback at first but we managed to look at it in a positive way and decided to just make the best of it. We did not manage to get everything done that we wanted to get done this week, but I do not think that is a bad thing. We just had too high expectations of ourselves. But after all, this was the most productive week we have had so far and we did an absurd amount of work in less time, since we also took some time off from time to time. We decided that it was also important that it stays fun to do for us, and we also wanted to enjoy the nice weather. But still we did so much more compared to last week where we put in much more hours into the project (also working in the evenings from time to time).
+
+```svelte
+<Header sticky>
+  <Back
+    slot="left"
+    href={editing ? `/dashboard/letter/${letter.id}` : `/dashboard/letter/${letter.id}/upload`}
+  />
+  <SpokenText --align="center" slot="middle" text="Organisatie" />
+  <Help slot="right" />
+</Header>
+<main>
+  <Form
+    noEnhance
+    action="/api/letter/{letter.id}{editing
+      ? '?editing=true'
+      : `?redirect=/dashboard/letter/${letter.id}/deadline`}"
+    fields={[
+      {
+        label: 'Van welke organisatie komt deze brief?',
+        placeholder: 'Bijvoorbeeld Belastingdienst',
+        name: 'sender',
+        type: 'text',
+        autofocus: true,
+        list: 'sender',
+        initialValue: letter.sender,
+      },
+      {
+        name: 'route',
+        type: 'hidden',
+        initialValue: 'senderRoute',
+      },
+    ]}
+    method="POST"
+  >
+    <DataList id="sender" options={organisations} />
+    <svelte:fragment slot="submit">{editing ? 'Wijzigingen opslaan' : 'Volgende'}</svelte:fragment>
+  </Form>
+</main>
+```
+
+In the code snippet above you see the code of the page for setting the sender/organisation of the letter. Every 'element' with capital letters is a separate component that we import here and pass props to. As you can see is 'main' the only native HTML element that we use directly in this file. It is really great to split everything up like this into components since you are writing reusable code. This way you are not writing the same code over and over again. For example the 'Form' component. It contains a lot of logic and styling that we would not want to write over and over again. Here we just have to import it, pass some props to it and it just works. Combining this with TypeScript is just great, because once you import a component you get the benefit of receiving intellisense on the props that you can use. But you also get type checking on these props, since we use interfaces/types where we define what kind of datatype a props can receive.
 
 ## Week 4
 
