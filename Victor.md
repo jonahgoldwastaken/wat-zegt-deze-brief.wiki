@@ -179,7 +179,182 @@ We did have a crazy amount of 'smaller' issues, but these smaller issues where n
 In the code snippet above you see the code of the page for setting the sender/organisation of the letter. Every 'element' with capital letters is a separate component that we import here and pass props to. As you can see is 'main' the only native HTML element that we use directly in this file. It is really great to split everything up like this into components since you are writing reusable code. This way you are not writing the same code over and over again. For example the 'Form' component. It contains a lot of logic and styling that we would not want to write over and over again. Here we just have to import it, pass some props to it and it just works. Combining this with TypeScript is just great, because once you import a component you get the benefit of receiving intellisense on the props that you can use. But you also get type checking on these props, since we use interfaces/types where we define what kind of datatype a props can receive.
 
 ## Week 4
+This was the last full week we had left to work on the project. We do have some time next week but just enough for some finishing touches and bug fixes. This week we created all the issues in the weekend and on monday. We again divided them on monday and started discussing about the highest priority features/issues. We did not really add any big features this week, but just a lot of smaller ones. A lot of bug fixing and improvements on design and tech. We got very nice feedback on the design and UX from Sanne last week, and did a lot of iterations on his feedback. Tessa also gave us a lot of feedback on the design and flow of the app, this gave us very good structure on what to focus on.
 
-## Week 5
+The biggest feature I worked on this week was the toast messages, these are small notification like popups that can appear in the top of the window. They can display an error, info or a success message. I created this very dynamically from an example I found on the Svelte website. You can just call a function called 'addToast' that is located in the 'stores' folder. This function takes a few parameters, like the message, type of toast, duration and if it is dismissible. 
+
+```svelte
+import { writable } from 'svelte/store'
+import type { Toast, ToastProps } from '$types'
+
+export const toasts = writable<Toast[]>([])
+
+export const addToast = ({
+  message,
+  type = 'info',
+  dismissible = true,
+  duration = 4000,
+}: ToastProps) => {
+  const id = Math.floor(Math.random() * 10000)
+
+  toasts.update(val => [{ id, message, type, dismissible, duration }, ...val])
+
+  duration && setTimeout(() => dismissToast(id), duration)
+}
+
+export const dismissToast = (id: number | null, all?: boolean) => {
+  if (!all) return toasts.update(val => val.filter(toast => toast.id !== id))
+  toasts.update(_ => [])
+}
+```
+
+As you can see in the code above we have two functions. The addToast function adds a toast message to the toasts writable and the dismissToast removes a single or all toasts from the writable. We display these toasts in a component that we have placed on every page where it is needed. The toast automatically gets removed when the duration is over with the setTimeout that I've used in the addToast function.
+
+```svelte
+<script>
+  import { Toast } from '$molecules'
+  import { dismissToast, toasts } from '$stores'
+  import Portal from 'svelte-portal/src/Portal.svelte'
+</script>
+
+<style>
+  section {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: var(--space-m);
+    max-height: 100%;
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 1000;
+    pointer-events: none;
+  }
+</style>
+
+{#if $toasts}
+  <Portal target="body">
+    <section>
+      {#each $toasts as toast (toast.id)}
+        <Toast {...toast} on:dismiss={() => dismissToast(toast.id)}>{toast.message}</Toast>
+      {/each}
+    </section>
+  </Portal>
+{/if}
+```
+
+The code above is the 'Toasts' component, we can use this on a page where we want to display toast messages. If there are any toast messages it loops over them and renders the 'Toast' component for each of them. The Toast component is the actual message that gets displayed. This is the Toast component:
+
+```svelte
+<script>
+  import { createEventDispatcher } from 'svelte'
+  import { scale } from 'svelte/transition'
+  import { SuccessIcon, ErrorIcon, InfoIcon, CloseIcon } from '$icons'
+  import { cubicInOut } from 'svelte/easing'
+
+  const dispatch = createEventDispatcher()
+
+  export let type: 'success' | 'error' | 'info' = 'error'
+  export let duration: number
+  export let dismissible: boolean
+</script>
+
+<style lang="scss">
+  article {
+    position: relative;
+    color: var(--secondary);
+    padding: var(--space-s) var(--space-l);
+    border-radius: var(--border-radius);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--space-s);
+    margin-bottom: var(--space-xs);
+    overflow: hidden;
+    box-shadow: var(--bs-l-down);
+    pointer-events: all;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: calc(var(--border-radius) / 4);
+      background: var(--secondary);
+      animation: slider var(--duration) linear forwards;
+    }
+  }
+
+  @keyframes slider {
+    from {
+      width: 100%;
+    }
+    to {
+      width: 0%;
+    }
+  }
+
+  .error {
+    background: var(--error);
+  }
+
+  .success {
+    background: var(--success);
+  }
+
+  .info {
+    background: var(--info);
+  }
+
+  div {
+    width: 100%;
+  }
+
+  button {
+    color: var(--secondary);
+    background: transparent;
+    border: 0 none;
+    padding: 0;
+    line-height: 1;
+    font-size: 1rem;
+  }
+</style>
+
+<article
+  class={type}
+  style="--duration: {duration}ms"
+  role="alert"
+  transition:scale={{
+    opacity: 0,
+    duration: 400,
+    easing: cubicInOut,
+  }}
+>
+  {#if type === 'success'}
+    <SuccessIcon />
+  {:else if type === 'error'}
+    <ErrorIcon />
+  {:else if type === 'info'}
+    <InfoIcon />
+  {/if}
+
+  <div>
+    <slot />
+  </div>
+
+  {#if dismissible}
+    <button on:click={() => dispatch('dismiss')}>
+      <CloseIcon width="0.6em" />
+    </button>
+  {/if}
+</article>
+```
+
+This component is mainly just the styling of the toast message, but also has some added logic. If you want to dismiss the toast message we dispatch an eventDispatcher to remove it from the writable. 
+
+I was very happy once again with the progress of this week. We added a lot of nice UI components that really make the application come together. Our productivity was once again really great, we had great teamwork and did a lot of work together. There are not really any negative things I could tell you about the past week, the application feels like it is almost finished and we just have to clean the design up a bit and add extra (nice to have) features.
+
+I feel really comfortable using Svelte at this point, with most issues I feel like I can just come up with the best (or at least a great) solution. I feel very productive and think I understand how to really get the most out of this framework. It was a very fun experience so far and I have learnt so many new things.
 
 ## Reflection on myself
