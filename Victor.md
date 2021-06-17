@@ -183,7 +183,7 @@ This was the last full week we had left to work on the project. We do have some 
 
 The biggest feature I worked on this week was the toast messages, these are small notification like popups that can appear in the top of the window. They can display an error, info or a success message. I created this very dynamically from an example I found on the Svelte website. You can just call a function called 'addToast' that is located in the 'stores' folder. This function takes a few parameters, like the message, type of toast, duration and if it is dismissible. 
 
-```svelte
+```ts
 import { writable } from 'svelte/store'
 import type { Toast, ToastProps } from '$types'
 
