@@ -1,3 +1,5 @@
+# Design Rationale
+
 # Debriefing
 
 ## Problem Statement and Design Challenge
@@ -189,3 +191,113 @@ A personal reflection, from your perspective and level of expertise, containing 
 
 - Which subjects came in handy, and why, by looking back at their rubrics.
 - Possible points of improvement on technique, interaction and/or other aspects of the design process.
+
+# The solution
+
+Our solution to this problem is a fully interactive prototype that uses actual data. This prototype is housed in a web application using SvelteKit as its framework. The following core functionalities have been integrated into the prototype:
+
+- User authentication through e-mail and password.
+- User roles (regular user or volunteer).
+- Submitting letters.
+  - Uploading pages.
+- Chat through voice and text messages.
+- Volunteers can explain letters to users.
+- Users can mark letters as resolved when the explanation is sufficient.
+
+These features are implemented in two flows: a "regular user" and "volunteer" flow.
+
+## Regular user flow
+
+1. The user goes through the onboarding flow, optionally selects the languages they speak and registers an account.
+2. The user submits a new letter.
+3. The user takes photos of the pages of the letter.
+4. They add extra metadata about the letter.
+5. The user waits for an explanation.
+6. When a volunteer has explained the letter, the user can chat with them to ask extra questions.
+7. When the explanation is sufficient, the user can tell that automatically to the volunteer, resolving the letter.
+
+## Volunteer flow
+
+1. The volunteer goes through the onboarding flow and registers an account.
+2. The volunteer sees all letters that need an explanation and chooses one.
+3. The volunteer records an explanation.
+4. The volunteer chats with the user afterwards in case further explanation is needed.
+5. When the user is satisfied with the explanation, the volunteer gets a thank you note and moves on to the next letter.
+
+These two flows are packed neatly into a design that closely follows what Tessa provided us. 
+
+# The code
+
+## The main tools we used
+
+We decided to use [SvelteKit][sveltekit] as our front-end framework. It is very simple to use, as the syntax is similar to plain HTML. The creator of SvelteKit, [Rich Harris][rich], has a big preference for building progressively enhanced apps, which is very important to us as well. During this minor we have learned that it is very important to include as many people in your target audience as possible, which progressive enhancement helps with. Considering we don't know where people using WZDB come from, and how technologically advanced they are, this is something we had to keep in the back of our mind constantly.
+
+SvelteKit also has support for back-end functions, which makes creating a separate back-end app unnecessary. This keeps us focussed on building out nice features, without being concerned about authentication throughout both the front-end and back-end.
+
+These back-end functions, as well as part of the front-end, interact with our database solution which is [Supabase][supabase]. Supabase is a database, authentication and cloud file storage solution in one. It has a JavaScript client which packs all these features in a simple-to-use package for us to use in our application.
+
+All these choices have been made to make it as easy for us to create new features, and iterate as fast as possible.
+
+Other tools we used:
+
+- [TypeScript][ts]
+- [Sass][sass]
+- [date-fns][date-fns]
+- [svelte-portal][svelte-portal]
+- [audio-decode][audio-decode]
+- [opus-media-recorder][opus-media-recorder]
+
+## The project setup
+
+We used the main SvelteKit project setup as our baseline, and added Atomic Design principles onto it. We built up our components using these principles, so they can be reused as often as necessary throughout our app. We used custom paths to put different parts of our application into their own folder, and import them easier where we need them:
+
+<!--
+- Custom paths
+- Types reusing importing etc.
+- Config, env vars
+- Prettier linting
+- Commitlint
+- Automatic branches from issues
+- `S U P A B A S E`
+- CSS Custom properties with UTOPIA
+- Recommended extensions
+- VSCODE SETTINGS
+- ISSUE TEMPALTES
+- AUTOMATED WORKFLOWS
+- REMOVE DS_STORE FROM PROJECT WITH GITIGNORE
+
+```svelte
+
+<script>
+
+</script>
+
+
+```
+
+## Data handling
+
+- AUTOTYPES SUPABASE
+- DB FUNCTIONS
+- SVELTEKIT FUNCTIONS
+- TYPESCRIPT
+- DATABASE LAYOUT
+- STORAGE
+- AUTHENTICATION
+- DATA OBJECTS
+- REALTIME DATA
+- DATA VALIDATION
+- RELATIONAL DATA
+- POSTGRESQL 🐘
+- [id].json.ts
+-->
+
+[sveltekit]: https://kit.svelte.dev
+[rich]: https://github.com/Rich-Harris
+[ts]: https://www.typescriptlang.org
+[supabase]: http://supabase.io
+[sass]: https://sass-lang.com
+[date-fns]: https://date-fns.org
+[svelte-portal]: https://github.com/romkor/svelte-portal
+[audio-decode]: https://github.com/audiojs/audio-decode
+[opus-media-recorder]: https://github.com/kbumsik/opus-media-recorder
