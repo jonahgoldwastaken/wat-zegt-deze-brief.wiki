@@ -204,7 +204,7 @@ Our solution to this problem is a fully interactive prototype that uses actual d
 - Volunteers can explain letters to users.
 - Users can mark letters as resolved when the explanation is sufficient.
 
-These features are implemented in two flows: a "regular user" and "volunteer" flow.
+These features are implemented in two flows: a "regular user" and "volunteer" flow. These flows are explained in [this pdf document][flows]
 
 ## Regular user flow
 
@@ -223,8 +223,6 @@ These features are implemented in two flows: a "regular user" and "volunteer" fl
 3. The volunteer records an explanation.
 4. The volunteer chats with the user afterwards in case further explanation is needed.
 5. When the user is satisfied with the explanation, the volunteer gets a thank you note and moves on to the next letter.
-
-These two flows are packed neatly into a design that closely follows what Tessa provided us. 
 
 # The code
 
@@ -249,55 +247,342 @@ Other tools we used:
 
 ## The project setup
 
-We used the main SvelteKit project setup as our baseline, and added Atomic Design principles onto it. We built up our components using these principles, so they can be reused as often as necessary throughout our app. We used custom paths to put different parts of our application into their own folder, and import them easier where we need them:
-
-<!--
-- Custom paths
-- Types reusing importing etc.
-- Config, env vars
-- Prettier linting
-- Commitlint
-- Automatic branches from issues
-- `S U P A B A S E`
-- CSS Custom properties with UTOPIA
-- Recommended extensions
-- VSCODE SETTINGS
-- ISSUE TEMPALTES
-- AUTOMATED WORKFLOWS
-- REMOVE DS_STORE FROM PROJECT WITH GITIGNORE
+We used the main SvelteKit project setup as our baseline, and added Atomic Design principles onto it. We have built up our components using these principles, so they can be reused as often as necessary throughout our app. We used custom paths to put different parts of our application into their own folder, and import them easier where we need them:
 
 ```svelte
+<!-- Example homepage Svelte Component -->
+<script lang="typescript">
+  /**
+   * '$templates' points to the index.ts file inside the templates folder
+   * where all templates are exported.
+   */
+  import { NavBar } from '$templates'
 
-<script>
+  /**
+   * All TypeScript types live inside the custom '$types' path, which makes
+   * it very easy reuse types.
+   */
+  import type { Letter } from '$types'
 
+  export let letters: Letter[]
 </script>
 
-
+<header>
+  <h1>Home page</h1>
+</header>
+<main>
+  <ul>
+    {#each letters as letter (letter.id)}
+      <li>
+        <LetterCard letter={letter} />
+      </li>
+    {/each}
+  </ul>
+</main>
+<NavBar links={['/home', '/chat']} />
 ```
 
-## Data handling
+We also use custom paths to preconfigure certain parts of our app, so we can reuse them everywhere else without constantly having to set them up:
 
-- AUTOTYPES SUPABASE
-- DB FUNCTIONS
-- SVELTEKIT FUNCTIONS
-- TYPESCRIPT
-- DATABASE LAYOUT
-- STORAGE
-- AUTHENTICATION
-- DATA OBJECTS
-- REALTIME DATA
-- DATA VALIDATION
-- RELATIONAL DATA
-- POSTGRESQL 🐘
-- [id].json.ts
--->
+```typescript
+// src/lib/config/supabase.ts
+
+/**
+ * Environment variables from src/lib/config/env.ts
+ */
+import { SUPABASE_KEY, SUPABASE_URL } from "$config/env";
+
+import { createClient } from "@supabase/supabase-js";
+
+/**
+ * This client we can use everywhere in the app by using `import { client } from '$config/supabase'`
+ */
+export const client = createClient(SUPABASE_URL, SUPABASE_KEY, {
+	persistSession: true,
+	autoRefreshToken: true,
+});
+```
+
+We set this up in our `tsconfig.json`, which we then import into our `svelte.config.js` to make sure SvelteKit knows of these custom paths.
+
+```json
+// tsconfig.json
+{
+	"paths": {
+		"$atoms": ["src/lib/components/atoms"],
+		"$molecules": ["src/lib/components/molecules"],
+		"$organisms": ["src/lib/components/organisms"],
+		"$templates": ["src/lib/components/templates"],
+		"$icons": ["src/lib/icons"],
+		"$actions": ["src/lib/actions"],
+		"$utils": ["src/lib/utils"],
+		"$types": ["src/lib/types"],
+		"$stores": ["src/lib/stores"],
+		"$config/*": ["src/lib/config/*"],
+		"$db/*": ["src/lib/db/*"]
+	}
+}
+```
+
+```javascript
+// svelte.config.js
+import { resolve } from "path";
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const tsConfig = require("./tsconfig.json");
+
+const config = {
+	//...
+
+	kit: {
+		vite: () => ({
+			resolve: {
+				// All paths from the tsconfig.json file are processed to remove "/*" from them if necessary.
+				alias: Object.entries(tsConfig.compilerOptions.paths).reduce(
+					(acc, [alias, path]) => ({
+						...acc,
+						[alias.replace("/*", "")]: resolve(
+							import.meta.url,
+							`/${path[0].replace("/*", "")}`
+						),
+					}),
+					{}
+				),
+			},
+		}),
+	},
+};
+```
+
+## How we handle data
+
+All data we store is user-created or otherwise created by us. We have created several data structures to hold all necessary data. Below are all data structures with some sample data.
+
+### User
+
+Supabase has a standard "auth" database it uses to store user authentication data. We wanted to store extra information per user, so we created our own database table for users containing the following information:
+
+```json
+{
+	"id": "uuid", // Points to the same UUID in the auth database
+	"name": "John", // Optional
+	"role": "user", // "user" or "volunteer"
+	"languages": ["nl", "en", "fr"] // Optional
+}
+```
+
+### Onboardings
+
+We have a few onboardings inside the app, and we wanted to provide a way for the users to skip them after first seeing them. This table holds data per user for this exact feature.
+
+```json
+{
+	"id": 1,
+	"user_id": "uuid", // Points to user table
+	"app_onboarding": true, // The onboarding you go through before registering an account
+	"letter_onboarding": false // The onboarding you go through when submitting a letter
+}
+```
+
+### Letter
+
+Letters contain a lot of data, some of which is: the user that created it, the volunteer who explains it, all the messages that have been sent and the pages it contains in the order the user put them. The data has a lot of relations to other parts of the database, which was very tough to wrap our heads around. We succeeded in the end though.
+
+```json
+{
+	"id": "uuid",
+	"sender": "HvA", // Optional
+	"volunteer_id": "uuid", // Points to user in user table
+	"user_id": "uuid", // Points to user in user table
+	"status": "draft", // "draft", "published" or "resolved"
+	"messages": ["uuid1", "uuid2"], // IDs of messages in the message table
+	"page_order": ["uuid1", "uuid2", "uuid3"], // Names of the page images in the order the user put them in
+	"deadline": "18-06-2021" // Optional
+}
+```
+
+### Message
+
+A message can be of two types: "audio" or "text". When the type is "audio", the content of the message is the name of the audio file in our file storage (more on that later). When it is "text", the content is the literal text content of the message.
+
+```json
+{
+	"id": "uuid",
+	"sender_id": "uuid", // Points to user in user table,
+	"type": "text", // "text" or "audio"
+	"content": "Dank u wel!", // Either text or uuid if the message type is "audio",
+	"date": "2021-06-17T16:09:20" // Timestamp on which the message was sent.
+}
+```
+
+### Message status
+
+Message statuses contain extra metadata about the message, in this case if it has been read or not.
+
+```json
+{
+	"id": 1,
+	"message_id": "uuid", // Points to message in message table
+	"user_id": "uuid", // Points to user who receives the message
+	"read": false
+}
+```
+
+As you can see, there are a lot of different data objects to deal with. With TypeScript however, we are able to easily add typing for this data, so we don't have to guess what we have access to. We get basic type information from Supabase itself through their [dynamic OpenAPI implementation][supabase-ts], although this only covers data directly accessible in the table. We have created some of our own types to cater to our use cases more, and to add relational data.
+
+```typescript
+interface Letter {
+	id: string;
+	image: string;
+	sender?: string;
+	createdAt: string;
+	user: {
+		id: string;
+		name?: string;
+		languages?: string[];
+	};
+	volunteer?: {
+		id: string;
+		name?: string;
+	};
+	messages: ChatMessage[];
+	page_order: string[];
+	status: "draft" | "published" | "resolved";
+	deadline?: string;
+}
+
+interface Message {
+	id: string;
+	sender: {
+		id: string;
+		name?: string;
+	};
+	content: string;
+	type: "audio" | "text";
+	date: string;
+	read: boolean;
+}
+
+interface AudioMessage extends Message {
+	type: "audio";
+	file: Blob;
+}
+
+interface TextMessage extends Message {
+	type: "text";
+	file: never;
+}
+
+type ChatMessage = AudioMessage | TextMessage; // ChatMessage is either AudioMessage _or_ TextMessage
+```
+
+### Storage
+
+With Supabase, we also store files. Specifically pages of letters and audio messages. Supabase makes it super easy to upload files to what are called "storage buckets", you just pass in a file to its client, give it a name and say in which bucket it belongs. Supabase does the rest!
+
+```typescript
+import { client } from "$config/supabase";
+import { v4 as uuid } from "uuid";
+
+async function uploadMessage(file: File, letterId: string) {
+	const userId = client.auth.session().user.id;
+	const messageId = uuid();
+	// Upload file with the unique id generated above to a unique path.
+	await client.storage
+		.from("messages")
+		.upload(`${letterId}/${userId}/${messageId}`, file);
+	// Insert the message into the messages table.
+	const { body } = await client
+		.from("messages")
+		.insert({
+			sender_id: userId,
+			content: messageId,
+			type: "audio",
+		})
+		.single();
+	// Upload the list of messages on the letter.
+	await client.rpc("update_letter_messages", {
+		letter_id: letterId,
+		message_id: body.id,
+	});
+}
+```
+
+### Realtime
+
+Supabase also supports realtime database updates. With the chat feature, we listen to the the letter the chat is for and update the interface whenever a new message is sent.
+
+```typescript
+// Part of the chat page Svelte Component. Abstracted a lot of fluff away for clarity.
+let letter: Letter;
+let messages: ChatMessage[];
+
+client
+	.from<definitions["letters"]>(`letters:id=eq.${letter.id}`) // Subscribe to changes on the letter that we're currently chatting about.
+	.on("UPDATE", async ({ new: newLetter }) => {
+		// The status may always change, so we update it just to be sure.
+		letter = {
+			...letter,
+			status: newLetter.status,
+		};
+		// If there are no new messages, don't execute the rest of the function's code.
+		if (messages.length === newLetter.messages.length) return;
+		const messageID = newLetter.messages[newLetter.messages.length - 1];
+		// Fetch the message with the newly added message.
+		const message = await fetchMessage(messageID);
+
+		// If the type of message is not audio, just add it to the array of messages and return
+		if (message.type !== "audio") {
+			messages.push(message);
+			messages = messages; // Necessary to make Svelte know that this variable has been updated.
+			return;
+		}
+		// Download the audio file for the message
+		const file = await downloadAudioMessage(
+			newLetter.id,
+			message.sender.id,
+			message.content
+		);
+
+		// Add the message, with the file, to the array.
+		messages.push({
+			...message,
+			file,
+		});
+
+		messages = messages; // Same reason as above.
+	})
+	.subscribe();
+```
+
+With this feature, it's stupid easy to get a feature to work in realtime. It is too bad though that you can't subscribe to only certain columns of the table, every change to that database entry you get served by subscribing to it. Nevertheless it is a very nice feature, certainly helping with eliminating the need for a separate back-end solution.
+
+# Conclusion
+
+We are very happy with how far we have gotten with this project. It was a very insightful and educational experience. A product is never finished however, and we would've loved to put some more attention in certain aspects of the application if we had the time to do so.
+
+## Push notifications and other app-like features
+
+Right now, the application doesn't have any push notifications. E-mail notifications are also not a thing. We would've loved to add this functionality, as it highly improves the chatting experience by giving real time updates t ousers. This is very important when you have a letter that might be urgent, so knowing that you have a new message about is crucial in that regard.
+
+## Help on every page
+
+On almost every page for regular users, there is a button that gives people who want extra help with a page an explanation of what needs to helping with both visual and auditory aid. We have this position on every spot on which it is necessary, but they do nothing at the moment. In the design, most of the screens already had the help button worked out, but becasue we also changed some of the pages and in some cases even the general flow of the application, it was unfeasable to recreate the feature with the time we had. It's a definite must though. The feature aligns very well with the philosophy of the application.
+
+## Audio waveform
+
+Like, come on. Who wouldn't want a slick waveform go across their screen while they record their voice messages? It needed to be in the application _yesterday_. But in all seriousness, a general layer of polish on the visuals would've been a great way to close out the project.
+
+All in all though, we are again very happy with how far we got in the short amount of time we had for the project, and are curious how it finally turns out.
 
 [sveltekit]: https://kit.svelte.dev
 [rich]: https://github.com/Rich-Harris
 [ts]: https://www.typescriptlang.org
 [supabase]: http://supabase.io
+[supabase-ts]: https://supabase.io/docs/reference/javascript/generating-types#generate-database-types-from-openapi-specification
 [sass]: https://sass-lang.com
 [date-fns]: https://date-fns.org
 [svelte-portal]: https://github.com/romkor/svelte-portal
 [audio-decode]: https://github.com/audiojs/audio-decode
 [opus-media-recorder]: https://github.com/kbumsik/opus-media-recorder
+[flows]: ./files/flows.pdf
