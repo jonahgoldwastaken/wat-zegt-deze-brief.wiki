@@ -19,6 +19,8 @@ For this concept we are going to make a Web Application with Svelte-kit, Typescr
 
 ```svelte
 
+// Icon component
+
 <script>
 	import Icon from './Icon.svelte'
 
@@ -30,6 +32,8 @@ For this concept we are going to make a Web Application with Svelte-kit, Typescr
 		<slot />
 	</Icon>
 </a>
+
+// NavItem component
 
 <script>
 	export let color: string = ''
@@ -60,7 +64,7 @@ For this concept we are going to make a Web Application with Svelte-kit, Typescr
 
 ```
 
-During the first week I started to get a basic concepts of Svelte, but I still felt I needed to learn a lot more so I could contribute more to the team. What really helped me understand the basics of Svelte more was dabbling with it in my free time. I would follow the tutorials of 
+During the first week I started to get the basic concepts of Svelte, but I still felt I needed to learn a lot more so I could contribute more to the team. What really helped me understand the basics of Svelte was dabbling with it in my free time. I would follow the tutorials of 
 The Net Ninja and the Svelte Official tutorial and try to understand each concept/technique of Svelte before I moved on to the next thing. During the workdays this came in really handy, because I was applying the knowledge I learned in my free time and was also getting more experience in Svelte.
 
 These are some basic things I made in my free time following official Svelte Tutorial and the Net Ninja tutorial:
