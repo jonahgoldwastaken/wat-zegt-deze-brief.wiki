@@ -168,6 +168,58 @@ At the end of the week I was pretty satisfied with what I had made, considering 
 
 ## Week 3
 
+Week 3 started and it was time for me to start working on quite a big feature. I'm going to develop the chat feature. Users can chat with each other through voice messages so a volunteer can explain the letter. The first challenge for me was to create the feature of sending voice messages. The first thing I did was do some research on voice communication and looking what technology would be the best for my use case. During my research I found the [MediaStream Recording API](https://developer.mozilla.org/en-US/docs/Web/API/MediaStream_Recording_API) which makes it possible to record media and store it in a file. To get a basic idea of the functionality of this API I first started dabbling around with it and reading up the documentation on it. After I had a good grasp on how this API works I started developing the feature to be able to record voice messages.
+
+```svelte
+
+// VoiceRecorder component
+
+<script>
+	import { createEventDispatcher } from 'svelte'
+	import { IconButton } from '$atoms'
+	import { RecordIcon, StopRecordingIcon } from '$icons'
+	export let recorder: MediaRecorder
+	let chunks: any[] = []
+	let clicked = false
+	const dispatch = createEventDispatcher()
+	function recordMedia() {
+		clicked = !clicked
+		recorder.start()
+		recorder.ondataavailable = (e: BlobEvent) => {
+			chunks.push(e.data)
+		}
+	}
+	function stopMedia() {
+		clicked = !clicked
+		recorder.stop()
+		recorder.onstop = () => {
+			let blob = new Blob(chunks, { type: 'audio/ogg; codecs=opus' })
+			chunks = []
+			const file = new File([blob], 'message.ogg', { type: 'audio/ogg; codecs=opus' })
+			dispatch('message', file)
+		}
+	}
+</script>
+
+{#if clicked}
+	<IconButton on:click={stopMedia}><StopRecordingIcon /></IconButton>
+{:else}
+	<IconButton on:click={recordMedia}><RecordIcon /></IconButton>
+{/if}
+
+// Uploading the message to Supabase
+
+	async function messageHandler(e: any) {
+		const message: File = e.detail
+		if (!message) return
+		const id = uuid()
+		await client.storage.from('messages').upload(`${id}`, message)
+	}
+
+```
+
+Honestly I had a lot of fun doing this feature and I learned a lot about MediStream API and how to get it to work with Svelte. Even though I had a lot of fun doing this feature I was still a bit dissatisfied at the end of the week because it was the only feature I was able to finish during this sprint. My teammates however said that I shouldn't be because it was quite a big feature where I had to learn a lot of new things.
+I think I was a bit too ambitious at the beginning of the week thinking that I could finish the whole chat feature in 5 days. In hindsight it also made a lot of sense because I have to learn all these new things to create the feature I made during this week and that it is normal to take a bit longer then.
 
 
 ## Week 4
