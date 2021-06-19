@@ -224,6 +224,150 @@ I think I was a bit too ambitious at the beginning of the week thinking that I c
 
 ## Week 4
 
+In the week prior to this week I finished the feature of recording voice messages and storing these in the Supabase. Now it was time to actually create the chat feature so users can communicate with each other. To make this feature work I had to do a lot with Supabase to make the chat real-time.
+
+The overall flow of making the chat work is to fetch the messages that are bound to a letter from Supabase and pass these voice messages to the Chat component as a prop so the voice messages can be played in the audio elements.
+
+```svelte
+
+<script context="module">
+	export const load: Load = async ({ page }) => {
+		const messages = await listMessages(page.params.id)
+		if (!messages) return {}
+		const { body: isUserRole } = await client.rpc<boolean>('is_role', {
+			user_id: client.auth.session().user.id,
+			u_role: 'user',
+		})
+		return {
+			props: {
+				messages,
+				letterId: page.params.id,
+				userRole: (isUserRole as unknown as boolean) ? 'user' : 'volunteer',
+			},
+		}
+	}
+</script>
+
+<script>
+	import { Chat } from '$templates'
+	import { listMessages, downloadAudioMessage, fetchMessage } from '$db/messages'
+	import type { Load } from '@sveltejs/kit'
+	import type { ChatMessage, definitions } from '$types'
+	import { client } from '$config/supabase'
+	import { onMount } from 'svelte'
+	export let userRole: string
+	export let messages: ChatMessage[]
+	export let letterId: string
+	onMount(async () => {
+		messages = (await Promise.all(
+			messages.map(message =>
+				message.type === 'audio'
+					? downloadAudioMessage(letterId, message.sender.id, message.content).then(file => ({
+							...message,
+							file,
+					  }))
+					: new Promise(resolve => resolve(message))
+			)
+		)) as ChatMessage[]
+		client
+			.from<definitions['letters']>(`letters:id=eq.${letterId}`)
+			.on('UPDATE', async payload => {
+				const messageID = payload.new.messages[payload.new.messages.length - 1]
+				const message = await fetchMessage(messageID)
+				if (message.type !== 'audio') {
+					messages.push(message)
+					messages = messages
+					return
+				}
+				const file = await downloadAudioMessage(letterId, message.sender.id, message.content)
+				messages.push({
+					...message,
+					file,
+				})
+				messages = messages
+			})
+			.subscribe()
+	})
+</script>
+
+<Chat {messages} {userRole} />
+
+```
+
+When the messages are fetched from Supabase and passed as a prop the to Chat component these messages can now be rendered by looping over each message in the array and assigning the data url as a src in the audio element. To make the chat real-time I used the `.on('UPDATE')` subscribe function from Supabase to pass the message as a prop each time a new message is sent to the user.
+
+```svelte
+
+<script>
+	import Header from './Header.svelte'
+	import type { ChatMessage } from '$types'
+	import { SpokenText, Help, Back, MessageCloud } from '$atoms'
+	import { RecordAudio } from '$molecules'
+	import { browser } from '$app/env'
+	import { messageHandler } from '$db/messageHandler'
+	import { client } from '$config/supabase'
+	export let messages: ChatMessage[]
+	export let userRole: string
+	const userId = client.auth.session().user.id
+	let recorder: MediaRecorder
+	if (browser) {
+		navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+			recorder = new MediaRecorder(stream)
+		})
+	}
+</script>
+
+<style>
+	footer {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		box-shadow: var(--bs-up);
+		padding-top: var(--space-m);
+		width: 100%;
+		overflow-x: scroll;
+	}
+	main {
+		display: flex;
+		flex-direction: column;
+		overflow: auto;
+	}
+	audio {
+		margin: 1rem 0 1rem 0;
+	}
+	.you {
+		align-self: flex-end;
+	}
+</style>
+
+<Header>
+	<Back slot="left" href="/dashboard" />
+	<SpokenText --align="center" slot="middle" text="Gesproken bericht" />
+	<Help slot="right" />
+</Header>
+<main>
+	{#each messages as message (message.id)}
+		{#if message.sender.id === userId}
+			<audio controls src={message.file} type="audio/ogg" class="you" />
+		{:else}
+			<audio controls src={message.file} type="audio/ogg" />
+		{/if}
+	{/each}
+</main>
+<footer>
+	{#if userRole === 'user'}
+		<SpokenText
+			--align="center"
+			text="Klik op de microfoon en stel nog een vraag of bedank de vrijwilliger"
+		/>
+	{/if}
+	<RecordAudio {recorder} on:message={messageHandler} />
+</footer>
+
+```
+
+This week was at the same time the most frustrating and the most fun out of all the weeks for me. I got stuck for hours at sometimes and I really had to think a lot about the flow of creating a creating a chat feature. The first mistake I made was jumping right in and start coding. Luckily I got stuck a lot and it made me realize that it is smarter to first think about the flow and processes of a feature, start writing pseudo-code and then actually start coding. It won't alway work but atleast I'm tackling the problem with a blueprint of how to do things in my head.
+
 ## Reflection
 
 
