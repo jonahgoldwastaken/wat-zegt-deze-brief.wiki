@@ -219,7 +219,7 @@ Week 3 started and it was time for me to start working on quite a big feature. I
 ```
 
 Honestly I had a lot of fun doing this feature and I learned a lot about MediStream API and how to get it to work with Svelte. Even though I had a lot of fun doing this feature I was still a bit dissatisfied at the end of the week because it was the only feature I was able to finish during this sprint. My teammates however said that I shouldn't be because it was quite a big feature where I had to learn a lot of new things.
-I think I was a bit too ambitious at the beginning of the week thinking that I could finish the whole chat feature in 5 days. In hindsight it also made a lot of sense because I have to learn all these new things to create the feature I made during this week and that it is normal to take a bit longer then.
+I think I was a bit too ambitious at the beginning of the week thinking that I could finish the whole chat feature in 5 days. In hindsight it also made a lot of sense because I have to learn all these new things to create the feature I made during this week.
 
 
 ## Week 4
