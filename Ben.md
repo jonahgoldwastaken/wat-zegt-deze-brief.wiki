@@ -95,5 +95,84 @@ These are some basic things I made in my free time following official Svelte Tut
 
 ```
 
+## Week 2
+
+At the beginning of the week we had a clear view of what we had to do this week. Due to creating multiple issues for several features and diving these between the teammates we all knew what we had to do on Monday. This week the first thing I would be doing was help setting up the process of submitting a single page for a user. When this feature was done we would improve this feature by making it possible to upload multiple pages. The first thing I did was create an image preview for the users to see the page that they are uploading.
+
+```svelte
+
+<script>
+	import type { InputType } from '$types'
+	import { getContext, setContext } from 'svelte'
+	import type { Writable } from 'svelte/store'
+	export let value = ''
+	export let type: InputType = 'text'
+	export let name = ''
+	const pageStore = getContext<Writable<string | ArrayBuffer>>('previews')
+	const onFileSelected = e => {
+		let image = e.target.files[0]
+		let reader = new FileReader()
+		reader.readAsDataURL(image)
+		reader.onload = e => {
+			let page = e.target.result
+			pageStore.set(page)
+		}
+	}
+</script>
+
+<style>
+</style>
+
+<input {value} {name} {type} {...$$restProps} />
+{#if type === 'file'}
+	<input on:change={e => onFileSelected(e)} {value} {name} {type} {...$$restProps} />
+{:else}
+	<input {value} {name} {type} {...$$restProps} />
+{/if}
+
+```
+
+Using Svelte context I managed to 'store' the file of the input field and use context to pass this file to another component. Initially I had the idea to use Svelte Store for this but after asking some advice from Jonah he advised me to use context instead.
+
+When the feature was done I had to enhance it to show multiple previews of the pages that were uploaded. To do this I decided to create a Carousel component. I never made a carousel so I was very excited to try it out. 
+
+```svelte
+
+<script>
+	import { Icon } from '$atoms'
+	import { Image } from '$atoms'
+	import { getContext } from 'svelte'
+	import type { Writable } from 'svelte/store'
+	const pageStore = getContext<Writable<any>>('previews')
+	let index: number = 0
+	const next = () => {
+		index = (index + 1) % $pageStore.length
+	}
+</script>
+
+{#if $pageStore}
+	<section>
+		<button on:click={next} id="previous"><Icon>&gt;</Icon></button>
+		<div>
+			{#each [$pageStore[index]] as page (index)}
+				<Image src={page} alt="Page preview" />
+			{/each}
+		</div>
+		<button on:click={next} id="previous"><Icon>&lt;</Icon></button>
+	</section>
+{/if}
+
+```
+
+At the end of the week I was pretty satisfied with what I had made, considering I don't have any experience with Svelte. Although it felt challenging I felt like I wasn't getting challenged enough. On the Friday retrospective session I indicated that I would like to pick up some issues that were more challenging and it was well received. We decided as a team that I would be developing the chat feature in the coming weeks. Even though it is quite a challenging issue I was very excited about getting to develop the chat feature in the coming weeks.
+
+## Week 3
+
+
+
+## Week 4
+
+## Reflection
+
 
 
